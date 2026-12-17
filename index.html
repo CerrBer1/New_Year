@@ -1,0 +1,1517 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="dark">
+<title>Новогодняя история — 3D</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Caveat:wght@600&family=Montserrat:wght@300;600&display=swap" rel="stylesheet">
+
+<style>
+:root {
+    --wine-deep: #160a12;
+    --amber:     #e8b04b;
+    --cream:     #f7ecd9;
+    --paper:     #fbf3e4;
+    --ink:       #3a2430;
+    --font-display: 'Playfair Display', Georgia, serif;
+    --font-hand:    'Caveat', cursive;
+    --font-ui:      'Montserrat', system-ui, sans-serif;
+    --ease-spring:  cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { height: 100%; }
+
+body {
+    overflow: hidden;
+    font-family: var(--font-ui);
+    color: var(--cream);
+    background: var(--wine-deep);
+    -webkit-font-smoothing: antialiased;
+}
+
+#gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+/* ---------- Оверлеи страниц ---------- */
+.page {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 24px;
+    text-align: center;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .5s, visibility .5s, transform .5s var(--ease-spring);
+    transform: translateY(14px);
+}
+.page--active { opacity: 1; visibility: visible; transform: translateY(0); }
+.page h1 {
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: clamp(2rem, 5.4vw, 3.6rem);
+    background: linear-gradient(100deg, #f6e0a8, var(--amber), #fff3d0, var(--amber));
+    background-size: 250%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: foil 7s linear infinite;
+}
+@keyframes foil { to { background-position: 250%; } }
+.page .sub {
+    font-family: var(--font-display);
+    font-style: italic;
+    color: rgba(247, 236, 217, 0.8);
+    max-width: 480px;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.7);
+}
+
+.page .interactive, .nav, .topbar { pointer-events: auto; }
+
+.countdown { display: flex; gap: 10px; margin-top: 6px; }
+.countdown div {
+    min-width: 62px;
+    padding: 9px 4px;
+    background: rgba(22, 10, 18, 0.55);
+    border: 1px solid rgba(232, 176, 75, 0.4);
+    border-radius: 12px;
+    backdrop-filter: blur(6px);
+}
+.countdown b  { display: block; font-family: var(--font-display); font-size: 1.45rem; color: var(--amber); font-variant-numeric: tabular-nums; }
+.countdown span { font-size: 0.62rem; letter-spacing: 1px; text-transform: uppercase; color: rgba(247,236,217,0.7); }
+
+.btn {
+    font-family: var(--font-ui);
+    font-weight: 600;
+    font-size: 0.92rem;
+    letter-spacing: 0.04em;
+    color: var(--cream);
+    background: rgba(22, 10, 18, 0.55);
+    border: 1px solid rgba(232, 176, 75, 0.55);
+    border-radius: 40px;
+    padding: 11px 26px;
+    cursor: pointer;
+    backdrop-filter: blur(6px);
+    transition: background .25s, transform .25s, box-shadow .25s;
+}
+.btn:hover { background: rgba(232, 176, 75, 0.2); transform: translateY(-2px); box-shadow: 0 10px 24px rgba(232, 176, 75, 0.25); }
+.btn:active { transform: scale(0.97); }
+
+.nav {
+    position: fixed;
+    bottom: 22px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 30;
+    display: flex;
+    gap: 8px;
+    padding: 6px;
+    background: rgba(22, 10, 18, 0.6);
+    border: 1px solid rgba(232, 176, 75, 0.35);
+    border-radius: 40px;
+    backdrop-filter: blur(10px);
+}
+.nav button {
+    font-family: var(--font-ui);
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    color: rgba(247, 236, 217, 0.65);
+    background: transparent;
+    border: none;
+    border-radius: 30px;
+    padding: 9px 18px;
+    cursor: pointer;
+    transition: color .25s, background .25s;
+}
+.nav button[aria-current="true"] { color: var(--wine-deep); background: var(--amber); }
+
+.topbar { position: fixed; top: 18px; right: 18px; z-index: 30; }
+.topbar .btn { padding: 9px 18px; font-size: 0.82rem; }
+
+.letter-wrap {
+    max-width: 460px;
+    width: 100%;
+    padding: 44px 40px 34px;
+    position: relative;
+    background: var(--paper);
+    color: var(--ink);
+    border-radius: 6px;
+    box-shadow: 0 30px 70px rgba(0, 0, 0, 0.6);
+    transform: rotate(-1deg);
+    pointer-events: auto;
+}
+.letter-wrap .seal {
+    position: absolute; top: -20px; right: 30px;
+    width: 44px; height: 44px;
+    display: grid; place-items: center;
+    background: radial-gradient(circle at 35% 30%, #d8434f, #8e1f2c 70%);
+    border-radius: 50%;
+    color: #f6e0a8;
+    box-shadow: 0 6px 14px rgba(0,0,0,0.4);
+}
+.letter-wrap h2 { font-family: var(--font-display); font-size: 1.7rem; color: #7c2237; margin-bottom: 12px; }
+.letter-wrap p  { font-family: var(--font-hand); font-size: 1.5rem; line-height: 1.4; min-height: 150px; }
+.letter-wrap p::after { content: '▍'; color: #7c2237; animation: blink 1s step-start infinite; }
+.letter-wrap.done p::after { animation: none; opacity: 0; }
+@keyframes blink { 50% { opacity: 0; } }
+.letter-wrap .sign { display: block; margin-top: 14px; font-family: var(--font-hand); font-size: 1.7rem; color: #7c2237; text-align: right; }
+
+.modal {
+    position: fixed; inset: 0; z-index: 60;
+    display: grid; place-items: center; padding: 24px;
+    background: rgba(10, 4, 8, 0.75);
+    backdrop-filter: blur(6px);
+    visibility: hidden; opacity: 0;
+    transition: opacity .4s, visibility .4s;
+}
+.modal--open { visibility: visible; opacity: 1; }
+.modal__inner {
+    max-width: 440px; width: 100%;
+    padding: 40px 38px; text-align: center;
+    background: var(--paper); color: var(--ink);
+    border-radius: 8px;
+    box-shadow: 0 30px 80px rgba(0,0,0,0.65);
+    transform: scale(0.6) rotate(-4deg); opacity: 0;
+}
+.modal--open .modal__inner { animation: pop .6s var(--ease-spring) forwards; }
+@keyframes pop { to { transform: scale(1) rotate(0); opacity: 1; } }
+.modal__inner h2 { font-family: var(--font-display); font-size: 1.9rem; color: #7c2237; margin-bottom: 12px; }
+.modal__inner p  { font-family: var(--font-hand); font-size: 1.45rem; line-height: 1.4; }
+.modal__inner .btn { margin-top: 22px; }
+
+#fade {
+    position: fixed; inset: 0; z-index: 40;
+    background: var(--wine-deep);
+    pointer-events: none;
+    opacity: 0; transition: opacity .35s;
+}
+#fade.on { opacity: 1; }
+
+.toast {
+    position: fixed; bottom: 84px; left: 50%; z-index: 70;
+    padding: 11px 22px;
+    background: var(--amber); color: var(--wine-deep);
+    font-weight: 600; font-size: 0.9rem;
+    border-radius: 40px;
+    transform: translate(-50%, 80px); opacity: 0;
+    transition: transform .4s var(--ease-spring), opacity .4s;
+    pointer-events: none;
+}
+.toast--show { transform: translate(-50%, 0); opacity: 1; }
+
+.hint { font-family: var(--font-hand); font-size: 1.25rem; color: rgba(247,236,217,0.85); animation: bob 2.6s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(-5px); } }
+
+#error {
+    position: fixed; inset: 0; z-index: 100;
+    display: none; place-items: center; padding: 30px;
+    text-align: center; color: var(--cream); background: var(--wine-deep);
+}
+#error pre {
+    margin-top: 12px;
+    max-width: 640px;
+    overflow: auto;
+    text-align: left;
+    font-size: 0.75rem;
+    color: rgba(247,236,217,0.7);
+    background: rgba(255,255,255,0.06);
+    padding: 12px;
+    border-radius: 8px;
+}
+
+@media (max-width: 520px) {
+    .nav button { padding: 8px 12px; font-size: 0.72rem; }
+    .letter-wrap { padding: 34px 24px 26px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+</style>
+</head>
+<body>
+
+<canvas id="gl" aria-label="Интерактивная 3D-новогодняя сцена"></canvas>
+
+<!-- ===== Страница 1: Лес ===== -->
+<section class="page" id="page-forest" data-scene="forest">
+    <h1>С Новым годом, любимая</h1>
+    <p class="sub">Люблю тебя до безумия</p>
+    <div class="countdown" id="countdown" role="timer" aria-label="Обратный отсчёт до Нового года">
+        <div><b data-cd="d">00</b><span>дней</span></div>
+        <div><b data-cd="h">00</b><span>часов</span></div>
+        <div><b data-cd="m">00</b><span>минут</span></div>
+        <div><b data-cd="s">00</b><span>секунд</span></div>
+    </div>
+    <p class="hint">вращай сцену пальцем или мышью ✧</p>
+</section>
+
+<!-- ===== Страница 2: Снежный шар ===== -->
+<section class="page" id="page-globe" data-scene="globe">
+   
+
+    <h1>Снежный шар</h1>
+    <p class="sub">внутри — маленькая зима, которую я собрал только для тебя</p>
+    <p class="hint">потяни мышью или пальцем — снег закружится ❄</p>
+</section>
+
+<!-- ===== Страница 3: Подарок ===== -->
+<section class="page" id="page-gift" data-scene="gift">
+    <h1>Твой подарок</h1>
+    <p class="sub">он один на свете — потому что внутри то, что не купишь</p>
+    <button class="btn interactive" id="open-gift" type="button">Открыть подарок</button>
+    <p class="hint">…или просто кликни по коробке в сцене</p>
+</section>
+
+<!-- ===== Страница 4: Письмо ===== -->
+<section class="page" id="page-letter">
+    <div class="letter-wrap" id="letter">
+        <div class="seal" aria-hidden="true">✦</div>
+        <h2>Моему самому тёплому чуду</h2>
+        <p id="letter-text" aria-live="polite"></p>
+        <span class="sign">— твой жених ♥</span>
+    </div>
+</section>
+
+<nav class="nav" aria-label="Страницы открытки">
+    <button data-go="forest" aria-current="true">Лес</button>
+    <button data-go="globe">Шар</button>
+    <button data-go="gift">Подарок</button>
+    <button data-go="letter">Письмо</button>
+</nav>
+
+<div class="topbar">
+    <button class="btn" id="music-btn" type="button" aria-pressed="false">♪ Музыка</button>
+</div>
+
+<div id="fade"></div>
+<div class="toast" id="toast" role="status"></div>
+
+<div class="modal" id="gift-modal" role="dialog" aria-modal="true" hidden>
+    <div class="modal__inner">
+        <h2>Главный подарок — это ты</h2>
+        <p>Всё золото мира не стоит того, чтобы просыпаться и знать,
+        что этот год — наш. С Новым годом, родная.</p>
+        <button class="btn interactive" id="modal-close" type="button">Закрыть</button>
+    </div>
+</div>
+
+<div id="error">
+    <div>
+        <p id="error-msg">Что-то пошло не так при запуске открытки.</p>
+        <pre id="error-details"></pre>
+    </div>
+</div>
+
+<script type="importmap">
+{
+    "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+    }
+}
+</script>
+
+<script type="module">
+'use strict';
+
+import * as THREE from 'three';
+import { OrbitControls }   from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer }  from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass }      from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass }      from 'three/addons/postprocessing/OutputPass.js';
+
+/* ============================================================
+   Конфигурация
+   ============================================================ */
+const CONFIG = Object.freeze({
+    PAGES: ['forest', 'globe', 'gift', 'letter'],
+    DPR_MAX: 2,
+    FOG_COLOR: 0x0b1626,
+    BLOOM: { strength: 0.75, radius: 0.45, threshold: 0.8 },
+    SNOW_FOREST: { count: 1400, area: 60, height: 16, size: 34 },
+   SNOW_GLOBE:  { count: 260, gravity: 2.2, friction: 0.985, restitution: 0.35,
+              shakeGain: 0.9, impulseDecay: 0.9, sparkleThreshold: 3.2 },
+    FOREST_TREES: 70,
+    GLOBE_RADIUS: 1.25,
+    LETTER_TEXT: 'Снег за окном — это просто вода. Но снег, который падает, ' +
+                 'когда я думаю о тебе, — уже волшебство. Пусть новый год принесёт ' +
+                 'нам сто поводов смеяться, безграничную любовь, и самые лучшие моменты',
+    TYPE_SPEED_MS: [26, 60],
+    RESIZE_DEBOUNCE_MS: 150,
+    FADE_MS: 360,
+    SHAKE_EGG_ENERGY: 3.4,
+});
+
+const rand    = (min, max) => min + Math.random() * (max - min);
+const clamp   = (v, a, b) => Math.min(b, Math.max(a, v));
+const pad2    = (n) => String(n).padStart(2, '0');
+const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+const easeOutCubic = (k) => 1 - Math.pow(1 - k, 3);
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const tweens = [];
+function tween(dur, onUpdate, onDone) {
+    tweens.push({ t: 0, dur, onUpdate, onDone });
+}
+function updateTweens(dt) {
+    for (let i = tweens.length - 1; i >= 0; i--) {
+        const tw = tweens[i];
+        tw.t += dt;
+        const k = clamp(tw.t / tw.dur, 0, 1);
+        tw.onUpdate(easeOutCubic(k));
+        if (k >= 1) { tweens.splice(i, 1); tw.onDone?.(); }
+    }
+}
+
+/* ============================================================
+   Viewport
+   ============================================================ */
+class Viewport {
+    constructor(canvas) {
+        this.canvas = canvas;
+        this.onResize = null;
+        this._apply = () => {
+            this.w = window.innerWidth;
+            this.h = window.innerHeight;
+            this.dpr = clamp(window.devicePixelRatio || 1, 1, CONFIG.DPR_MAX);
+            this.onResize?.();
+        };
+        this._apply();
+        window.addEventListener('resize', debounce(this._apply, CONFIG.RESIZE_DEBOUNCE_MS));
+    }
+}
+
+/* ============================================================
+   AudioEngine
+   ============================================================ */
+class AudioEngine {
+    constructor(btn) {
+        this.btn = btn;
+        this.ctx = null;
+        this.master = null;
+        this.playing = false;
+        this.timer = null;
+        this.pos = 0;
+        this.melody = [
+            [392.00, .40], [523.25, .40], [523.25, .60],
+            [587.33, .40], [523.25, .35], [493.88, .60],
+            [440.00, .40], [587.33, .40], [659.25, .60],
+            [587.33, .35], [523.25, .60],
+            [392.00, .40], [659.25, .40], [659.25, .60],
+            [698.46, .35], [659.25, .35], [587.33, .60],
+            [523.25, .40], [440.00, .40], [392.00, .35],
+            [392.00, .35], [440.00, .40], [587.33, .40],
+            [493.88, .35], [523.25, .90],
+        ];
+        btn.addEventListener('click', () => this.toggle());
+    }
+
+    _ensure() {
+        this.ctx ??= new (window.AudioContext || window.webkitAudioContext)();
+        this.master ??= this.ctx.createGain();
+        this.master.gain.value = 0.5;
+        this.master.connect(this.ctx.destination);
+    }
+
+    toggle() { this.playing ? this.stop() : this.start(); }
+
+    start() {
+        this._ensure();
+        this.ctx.resume();
+        this.playing = true;
+        this._update();
+        this._next();
+    }
+
+    stop() {
+        clearTimeout(this.timer);
+        this.playing = false;
+        this.pos = 0;
+        this._update();
+    }
+
+    _next() {
+        if (!this.playing) return;
+        const [freq, dur] = this.melody[this.pos];
+        this._plink(freq);
+        this.pos = (this.pos + 1) % this.melody.length;
+        this.timer = setTimeout(() => this._next(), dur * 1000);
+    }
+
+    _plink(freq) {
+        const t = this.ctx.currentTime;
+        const env = this.ctx.createGain();
+        env.gain.setValueAtTime(0.16, t);
+        env.gain.exponentialRampToValueAtTime(0.001, t + 1.2);
+        env.connect(this.master);
+        for (const [mult, vol] of [[1, 1], [3, 0.22]]) {
+            const osc = this.ctx.createOscillator();
+            osc.type = 'sine';
+            osc.frequency.value = freq * mult;
+            const g = this.ctx.createGain();
+            g.gain.value = vol;
+            osc.connect(g).connect(env);
+            osc.start(t);
+            osc.stop(t + 1.3);
+        }
+    }
+
+    chime() {
+        this._ensure();
+        const t = this.ctx.currentTime;
+        for (const [f, delay] of [[1046.5, 0], [1318.5, 0.09], [1568, 0.18]]) {
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.value = f;
+            g.gain.setValueAtTime(0.12, t + delay);
+            g.gain.exponentialRampToValueAtTime(0.001, t + delay + 0.8);
+            osc.connect(g).connect(this.master);
+            osc.start(t + delay);
+            osc.stop(t + delay + 0.9);
+        }
+    }
+
+    _update() {
+        this.btn.textContent = this.playing ? '♪ Выключить' : '♪ Музыка';
+        this.btn.setAttribute('aria-pressed', String(this.playing));
+    }
+}
+
+/* ============================================================
+   Шейдерный снег
+   ============================================================ */
+function makeSnowField({ count, area, height, size, dpr }) {
+    const geo = new THREE.BufferGeometry();
+    const pos = new Float32Array(count * 3);
+    const scale = new Float32Array(count);
+    const params = new Float32Array(count * 3);
+
+    for (let i = 0; i < count; i++) {
+        pos[i * 3]     = rand(-area / 2, area / 2);
+        pos[i * 3 + 1] = rand(-height / 2, height / 2);
+        pos[i * 3 + 2] = rand(-area / 2, area / 2);
+        scale[i]       = rand(0.3, 1.4);
+        params[i * 3]     = rand(0.2, 0.9);
+        params[i * 3 + 1] = rand(0.35, 1.1);
+        params[i * 3 + 2] = rand(0.5, 1.6);
+    }
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('aScale',   new THREE.BufferAttribute(scale, 1));
+    geo.setAttribute('aParams',  new THREE.BufferAttribute(params, 3));
+
+    const mat = new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.NormalBlending,
+        uniforms: {
+            uTime:   { value: 0 },
+            uSize:   { value: size * dpr },
+            uHeight: { value: height },
+        },
+        vertexShader: /* glsl */`
+            attribute float aScale;
+            attribute vec3  aParams;
+            uniform float uTime;
+            uniform float uSize;
+            uniform float uHeight;
+            varying float vAlpha;
+            void main() {
+                vec3 p = position;
+                float fall = uTime * aParams.y;
+                p.y = mod(p.y - fall, uHeight) - uHeight * 0.5;
+                p.x += sin(uTime * aParams.z * 0.7 + p.y * 0.4) * aParams.x;
+                vec4 mv = modelViewMatrix * vec4(p, 1.0);
+                gl_PointSize = uSize * aScale / max(0.001, -mv.z);
+                vAlpha = 0.3 + 0.7 * aScale;
+                gl_Position = projectionMatrix * mv;
+            }`,
+        fragmentShader: /* glsl */`
+            varying float vAlpha;
+            void main() {
+                float d = length(gl_PointCoord - 0.5);
+                float a = smoothstep(0.5, 0.12, d) * vAlpha;
+                if (a < 0.01) discard;
+                gl_FragColor = vec4(vec3(1.0), a);
+            }`,
+    });
+
+    const points = new THREE.Points(geo, mat);
+    return { points, mat, geo };
+}
+
+/* ============================================================
+   Page3D — базовый контракт сцены-страницы
+   ============================================================ */
+class Page3D {
+    constructor(app) {
+        this.app = app;
+        this.scene = null;
+        this.camera = null;
+        this.controls = null;
+        this.snow = null;
+        this.clockTime = 0;
+    }
+    enter()  { if (this.controls) this.controls.enabled = true; }
+    exit()   { if (this.controls) this.controls.enabled = false; }
+    resize() { if (!this.camera) return;
+        this.camera.aspect = this.app.viewport.w / this.app.viewport.h;
+        this.camera.updateProjectionMatrix();
+    }
+    update(dt) {
+        this.clockTime += dt;
+        if (this.snow) this.snow.mat.uniforms.uTime.value = this.clockTime;
+    }
+}
+
+/* ---------- Общий декор ---------- */
+function buildGround(scene) {
+    const ground = new THREE.Mesh(
+        new THREE.CircleGeometry(70, 48),
+        new THREE.MeshStandardMaterial({ color: 0xdfe9f3, roughness: 1, metalness: 0 })
+    );
+    ground.rotation.x = -Math.PI / 2;
+    scene.add(ground);
+
+    const moundGeo = new THREE.SphereGeometry(1, 16, 12);
+    const moundMat = new THREE.MeshStandardMaterial({ color: 0xf2f7fd, roughness: 1 });
+    const mounds = new THREE.InstancedMesh(moundGeo, moundMat, 24);
+    const dummy = new THREE.Object3D();
+    for (let i = 0; i < 24; i++) {
+        const a = rand(0, Math.PI * 2), r = rand(4, 34);
+        dummy.position.set(Math.cos(a) * r, -0.35, Math.sin(a) * r);
+        dummy.scale.set(rand(1.5, 4), rand(0.5, 1.1), rand(1.5, 4));
+        dummy.updateMatrix();
+        mounds.setMatrixAt(i, dummy.matrix);
+    }
+    scene.add(mounds);
+}
+
+function buildBackgroundForest(scene, count) {
+    const coneGeo = new THREE.ConeGeometry(1, 2.6, 7);
+    const trunkGeo = new THREE.CylinderGeometry(0.12, 0.16, 0.7, 6);
+    const coneMat = new THREE.MeshStandardMaterial({ color: 0x1d3a33, roughness: 0.9 });
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x3c2415, roughness: 1 });
+
+    const cones = new THREE.InstancedMesh(coneGeo, coneMat, count);
+    const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, count);
+    const dummy = new THREE.Object3D();
+
+    for (let i = 0; i < count; i++) {
+        const a = rand(0, Math.PI * 2);
+        const r = rand(9, 46);
+        const s = rand(0.7, 2.2);
+        dummy.position.set(Math.cos(a) * r, 1.3 * s + 0.4, Math.sin(a) * r);
+        dummy.scale.setScalar(s);
+        dummy.rotation.y = rand(0, Math.PI);
+        dummy.updateMatrix();
+        cones.setMatrixAt(i, dummy.matrix);
+        dummy.position.y = 0.45 * s;
+        dummy.updateMatrix();
+        trunks.setMatrixAt(i, dummy.matrix);
+    }
+    scene.add(cones, trunks);
+}
+
+const dummy2 = new THREE.Object3D();
+function buildHeroTree(scene) {
+    const tree = new THREE.Group();
+    const foliage = new THREE.MeshStandardMaterial({ color: 0x1b4332, roughness: 0.85 });
+
+    const tiers = [
+        { r: 1.9, h: 1.7, y: 1.55 },
+        { r: 1.45, h: 1.5, y: 2.85 },
+        { r: 1.0, h: 1.3, y: 4.0 },
+        { r: 0.6, h: 1.1, y: 5.0 },
+    ];
+    for (const t of tiers) {
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(t.r, t.h, 12), foliage);
+        cone.position.y = t.y;
+        tree.add(cone);
+    }
+    const trunk = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.28, 0.34, 1.2, 8),
+        new THREE.MeshStandardMaterial({ color: 0x5b3a25, roughness: 1 })
+    );
+    trunk.position.y = 0.6;
+    tree.add(trunk);
+
+    const bulbGeo = new THREE.SphereGeometry(0.055, 8, 8);
+    const colors = [0xffd740, 0xff8a80, 0x80d8ff, 0xea80fc, 0xb9f6ca];
+    const totalBulbs = tiers.length * 24;
+    const bulbs = new THREE.InstancedMesh(
+        bulbGeo, new THREE.MeshBasicMaterial({ toneMapped: false }), totalBulbs);
+    const c = new THREE.Color();
+    let bi = 0;
+    for (const t of tiers) {
+        for (let k = 0; k < 24; k++) {
+            const ang = (k / 24) * Math.PI * 2;
+            const ringT = k % 2 ? 0.55 : 0.85;
+            const r = t.r * ringT;
+            const y = t.y - t.h / 2 + t.h * ringT;
+            dummy2.position.set(Math.cos(ang) * r, y, Math.sin(ang) * r);
+            dummy2.updateMatrix();
+            bulbs.setMatrixAt(bi, dummy2.matrix);
+            bulbs.setColorAt(bi, c.setHex(colors[(bi + k) % colors.length]));
+            bi++;
+        }
+    }
+    bulbs.instanceColor.needsUpdate = true;
+    tree.add(bulbs);
+
+    const star = new THREE.Mesh(
+        new THREE.IcosahedronGeometry(0.22, 1),
+        new THREE.MeshBasicMaterial({ color: 0xffd740, toneMapped: false }));
+    star.position.y = 5.85;
+    tree.add(star);
+    const starLight = new THREE.PointLight(0xffd740, 18, 14, 2);
+    starLight.position.copy(star.position);
+    tree.add(starLight);
+
+    scene.add(tree);
+    return { tree, star, starLight };
+}
+
+/* ============================================================
+   Страница «Лес»
+   ============================================================ */
+class ForestScene extends Page3D {
+    constructor(app) {
+        super(app);
+        this.scene = new THREE.Scene();
+        this.scene.background = new THREE.Color(CONFIG.FOG_COLOR);
+        this.scene.fog = new THREE.FogExp2(CONFIG.FOG_COLOR, 0.028);
+
+        this.camera = new THREE.PerspectiveCamera(55, 1, 0.1, 200);
+        this.camera.position.set(0, 2.4, 9.5);
+
+        this.scene.add(new THREE.HemisphereLight(0x39496b, 0x0b0f1a, 0.55));
+        const moon = new THREE.DirectionalLight(0x9db4d6, 0.85);
+        moon.position.set(-6, 10, 4);
+        this.scene.add(moon);
+
+        buildGround(this.scene);
+        buildBackgroundForest(this.scene, CONFIG.FOREST_TREES);
+        this.hero = buildHeroTree(this.scene);
+
+        const starGeo = new THREE.BufferGeometry();
+        const sp = new Float32Array(500 * 3);
+        for (let i = 0; i < 500; i++) {
+            sp[i * 3] = rand(-80, 80);
+            sp[i * 3 + 1] = rand(10, 60);
+            sp[i * 3 + 2] = rand(-80, 80);
+        }
+        starGeo.setAttribute('position', new THREE.BufferAttribute(sp, 3));
+        this.scene.add(new THREE.Points(starGeo,
+            new THREE.PointsMaterial({ color: 0xcfe0ff, size: 0.12, sizeAttenuation: true })));
+
+        this.snow = makeSnowField({ ...CONFIG.SNOW_FOREST, dpr: app.viewport.dpr });
+        this.scene.add(this.snow.points);
+
+        this.controls = new OrbitControls(this.camera, app.renderer.domElement);
+        this.controls.target.set(0, 2.2, 0);
+        this.controls.enableDamping = true;
+        this.controls.dampingFactor = 0.06;
+        this.controls.enablePan = false;
+        this.controls.minDistance = 5;
+        this.controls.maxDistance = 18;
+        this.controls.maxPolarAngle = 1.48;
+        this.controls.enabled = false;
+    }
+
+    update(dt) {
+        super.update(dt);
+        this.hero.star.rotation.y += dt * 1.2;
+        this.hero.starLight.intensity = 14 + 8 * Math.sin(this.clockTime * 2.4);
+        this.hero.tree.rotation.y = Math.sin(this.clockTime * 0.15) * 0.05;
+        if (this.controls) this.controls.update();
+    }
+}
+
+/* ============================================================
+   Страница «Шар»
+   ============================================================ */
+/* ============================================================
+   Страница «Шар». Взаимодействие слушает window, а не canvas:
+   оверлеи страниц и чужие OrbitControls не могут перехватить
+   события. Тряска — drag'ом ИЛИ быстрым движением мыши.
+   ============================================================ */
+class GlobeScene extends Page3D {
+    constructor(app) {
+        super(app);
+        this.R = CONFIG.GLOBE_RADIUS;
+
+        this.scene = new THREE.Scene();
+        this.scene.background = new THREE.Color(0x160a12);
+        this.scene.environment = app.envTexture;
+
+        this.camera = new THREE.PerspectiveCamera(45, 1, 0.1, 50);
+        this.camera.position.set(0, 0.55, 4.1);
+        this.camera.lookAt(0, 0, 0);
+
+        this.scene.add(new THREE.HemisphereLight(0x4a3a55, 0x160a12, 0.6));
+        const key = new THREE.DirectionalLight(0xffe6c0, 1.1);
+        key.position.set(3, 5, 4);
+        this.scene.add(key);
+
+        this.globe = new THREE.Group();
+        this.scene.add(this.globe);
+
+        this._buildInterior();
+        this._buildGlass();
+        this._buildBase();
+
+        this.flakes = [];
+        this._seedFlakes();
+        this.impulse = new THREE.Vector2();
+        this._drag = null;
+        this._hover = null;
+        this._peakFired = false;
+
+        this._bindInteraction(app);
+    }
+
+    _bindInteraction(app) {
+        const active = () => app.director?.currentPageId === 'globe';
+        const isUi = (t) => t?.closest?.('.nav, .topbar, .modal, .letter-wrap, button');
+
+        /* События на window — до canvas они дойдут в любом случае */
+        window.addEventListener('pointerdown', (e) => {
+            if (!active() || isUi(e.target)) return;
+            this._drag = { x: e.clientX, y: e.clientY };
+        });
+
+        window.addEventListener('pointermove', (e) => {
+            if (!active()) return;
+
+            /* Тряска движением мыши без нажатия: скорость курсора = импульс */
+            if (this._hover) {
+                const vx = e.clientX - this._hover.x;
+                const vy = e.clientY - this._hover.y;
+                if (Math.abs(vx) + Math.abs(vy) > 8) {
+                    this.impulse.x = clamp(this.impulse.x - vx * CONFIG.SNOW_GLOBE.shakeGain * 0.05, -4, 4);
+                    this.impulse.y = clamp(this.impulse.y + vy * CONFIG.SNOW_GLOBE.shakeGain * 0.05, -4, 4);
+                }
+            }
+            this._hover = { x: e.clientX, y: e.clientY };
+
+            /* Обычный drag */
+            if (!this._drag) return;
+            const dx = e.clientX - this._drag.x;
+            const dy = e.clientY - this._drag.y;
+            this._drag = { x: e.clientX, y: e.clientY };
+            this.impulse.x = clamp(this.impulse.x - dx * CONFIG.SNOW_GLOBE.shakeGain * 0.12, -5, 5);
+            this.impulse.y = clamp(this.impulse.y + dy * CONFIG.SNOW_GLOBE.shakeGain * 0.12, -5, 5);
+        });
+
+        const stop = () => { this._drag = null; };
+        window.addEventListener('pointerup', stop);
+        window.addEventListener('pointercancel', stop);
+    }
+
+    _buildInterior() {
+        const R = this.R;
+        const inner = new THREE.Group();
+        this.globe.add(inner);
+
+        const floorR = Math.sqrt(R * R - Math.pow(R * 0.55, 2)) * 0.98;
+        const floor = new THREE.Mesh(
+            new THREE.CircleGeometry(floorR, 40),
+            new THREE.MeshStandardMaterial({ color: 0xf2f7fd, roughness: 1 }));
+        floor.rotation.x = -Math.PI / 2;
+        floor.position.y = -R * 0.55;
+        inner.add(floor);
+
+        /* Ёлка — неподвижна: вращение убрали по вашему замечанию */
+        const tree = new THREE.Group();
+        const mat = new THREE.MeshStandardMaterial({ color: 0x1b4332, roughness: 0.9 });
+        [[0.42, 0.55, 0.28], [0.3, 0.45, 0.62], [0.2, 0.38, 0.92]].forEach(([r, h, y]) => {
+            const cone = new THREE.Mesh(new THREE.ConeGeometry(r, h, 10), mat);
+            cone.position.y = y;
+            tree.add(cone);
+        });
+        const bulbGeo = new THREE.SphereGeometry(0.028, 8, 8);
+        const bulbColors = [0xffd740, 0xff8a80, 0x80d8ff, 0xea80fc];
+        const bulbs = new THREE.InstancedMesh(bulbGeo,
+            new THREE.MeshBasicMaterial({ toneMapped: false }), 12);
+        const c = new THREE.Color();
+        for (let i = 0; i < 12; i++) {
+            const ang = (i / 12) * Math.PI * 2;
+            dummy2.position.set(Math.cos(ang) * 0.3, 0.42 + (i % 3) * 0.22, Math.sin(ang) * 0.3);
+            dummy2.updateMatrix();
+            bulbs.setMatrixAt(i, dummy2.matrix);
+            bulbs.setColorAt(i, c.setHex(bulbColors[i % bulbColors.length]));
+        }
+        bulbs.instanceColor.needsUpdate = true;
+        tree.add(bulbs);
+        const star = new THREE.Mesh(new THREE.IcosahedronGeometry(0.07, 1),
+            new THREE.MeshBasicMaterial({ color: 0xffd740, toneMapped: false }));
+        star.position.y = 1.18;
+        tree.add(star);
+        tree.position.y = -R * 0.55;
+        inner.add(tree);
+
+        const innerLight = new THREE.PointLight(0xffd7a0, 2.4, 4, 2);
+        innerLight.position.set(0, 0.2, 0.4);
+        inner.add(innerLight);
+    }
+
+    _buildGlass() {
+        const R = this.R;
+        this.glass = new THREE.Mesh(
+            new THREE.SphereGeometry(R, 48, 32),
+            new THREE.MeshPhysicalMaterial({
+                color: 0xffffff,
+                transparent: true,
+                opacity: 0.14,
+                roughness: 0.06,
+                metalness: 0,
+                envMapIntensity: 1.4,
+                clearcoat: 1,
+                clearcoatRoughness: 0.05,
+                depthWrite: false,
+            }));
+        this.glass.renderOrder = 10;
+        this.scene.add(this.glass);
+    }
+
+    _buildBase() {
+        const base = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.95, 1.15, 0.42, 40),
+            new THREE.MeshStandardMaterial({ color: 0x4a2c18, roughness: 0.55, metalness: 0.1 }));
+        base.position.y = -this.R * 0.55 - 0.21;
+        this.scene.add(base);
+        const rim = new THREE.Mesh(
+            new THREE.TorusGeometry(this.R * 0.98, 0.045, 12, 48),
+            new THREE.MeshStandardMaterial({ color: 0xd4a24a, roughness: 0.3, metalness: 0.8 }));
+        rim.rotation.x = Math.PI / 2;
+        rim.position.y = -this.R * 0.55;
+        this.scene.add(rim);
+    }
+
+    _seedFlakes() {
+        const R = this.R;
+        const positions = new Float32Array(CONFIG.SNOW_GLOBE.count * 3);
+        this.flakes = Array.from({ length: CONFIG.SNOW_GLOBE.count }, (_, i) => {
+            const p = new THREE.Vector3(rand(-R, R) * 0.6, rand(-R * 0.4, R * 0.6), rand(-R, R) * 0.6);
+            positions[i * 3] = p.x; positions[i * 3 + 1] = p.y; positions[i * 3 + 2] = p.z;
+            return { p, v: new THREE.Vector3(), r: rand(0.018, 0.05), settled: false };
+        });
+        this.flakeGeo = new THREE.BufferGeometry();
+        this.flakeGeo.setAttribute('position',
+            new THREE.BufferAttribute(positions, 3).setUsage(THREE.DynamicDrawUsage));
+        this.flakePoints = new THREE.Points(this.flakeGeo, new THREE.PointsMaterial({
+            color: 0xffffff, size: 0.045, transparent: true, opacity: 0.95, depthWrite: false,
+        }));
+        this.globe.add(this.flakePoints);
+    }
+
+    update(dt) {
+        super.update(dt);
+        const R = this.R, cfg = CONFIG.SNOW_GLOBE;
+        const floorY = -R * 0.55;
+        const mag = this.impulse.length();
+        const GUST = 0.8; /* порог, при котором осевший снег срывается */
+
+        this.impulse.multiplyScalar(cfg.impulseDecay);
+
+        const fr = Math.pow(cfg.friction, dt * 60);
+        const positions = this.flakeGeo.attributes.position;
+
+        for (const f of this.flakes) {
+            if (f.settled) {
+                if (mag > GUST) {
+                    f.settled = false;
+                    /* подброс вверх + разброс, сила зависит от энергии тряски */
+                    const kick = Math.min(mag / 2, 2.6);
+                    f.v.set(rand(-1, 1) * kick * 0.7,
+                            rand(1.4, 3) * kick,
+                            rand(-1, 1) * kick * 0.7);
+                }
+                continue;
+            }
+
+            /* Гравитация + импульс встряски: в полёте снег закручивает */
+            f.v.y -= cfg.gravity * dt;
+            f.v.x += this.impulse.x * dt * 12 + rand(-0.1, 0.1);
+            f.v.y += this.impulse.y * dt * 12;
+            f.v.z += rand(-0.1, 0.1);
+            f.v.multiplyScalar(fr);
+            f.p.addScaledVector(f.v, dt);
+
+            /* Отскок от сферического стекла */
+            const d = f.p.length();
+            const maxD = R - f.r - 0.02;
+            if (d > maxD) {
+                const n = f.p.clone().multiplyScalar(1 / d);
+                const vn = f.v.dot(n);
+                if (vn > 0) f.v.addScaledVector(n, -(1 + cfg.restitution) * vn);
+                f.p.copy(n).multiplyScalar(maxD);
+            }
+
+            /* Оседание на сугроб */
+            if (f.p.y <= floorY + f.r && f.v.lengthSq() < 0.25) {
+                f.p.y = floorY + f.r;
+                f.settled = true;
+                f.v.set(0, 0, 0);
+            }
+        }
+        positions.needsUpdate = true;
+
+        /* Шар «дышит»: пока нет встряски, отдельные снежинки медленно
+           поднимаются от сугроба — сцена никогда не выглядит замершей */
+        if (mag < GUST && Math.random() < 0.04) {
+            const settled = this.flakes.filter((f) => f.settled);
+            if (settled.length) {
+                const f = settled[Math.floor(Math.random() * settled.length)];
+                f.settled = false;
+                f.v.set(rand(-0.15, 0.15), rand(0.5, 1.1), rand(-0.15, 0.15));
+            }
+        }
+
+        /* Искры: порог теперь достижим (был 10.4 при клампе ±4) */
+        if (mag > cfg.sparkleThreshold) {
+            const sparkGeo = new THREE.BufferGeometry();
+            const n = 30, sp = new Float32Array(n * 3), sv = [];
+            for (let i = 0; i < n; i++) {
+                sp[i * 3] = rand(-0.3, 0.3);
+                sp[i * 3 + 1] = floorY + rand(0.2, 0.6);
+                sp[i * 3 + 2] = rand(-0.3, 0.3);
+                sv.push(new THREE.Vector3(rand(-1.4, 1.4), rand(1.2, 3), rand(-1.4, 1.4)));
+            }
+            sparkGeo.setAttribute('position', new THREE.BufferAttribute(sp, 3));
+            const pts = new THREE.Points(sparkGeo, new THREE.PointsMaterial({
+                color: 0xffd740, size: 0.05, toneMapped: false, transparent: true, opacity: 1,
+            }));
+            this.globe.add(pts);
+            tween(1.2, (k) => {
+                pts.material.opacity = 1 - k;
+                const arr = pts.geometry.attributes.position;
+                for (let i = 0; i < n; i++) {
+                    sv[i].y -= 4 * 0.016;
+                    arr.setXYZ(i,
+                        arr.getX(i) + sv[i].x * 0.016,
+                        arr.getY(i) + sv[i].y * 0.016,
+                        arr.getZ(i) + sv[i].z * 0.016);
+                }
+                arr.needsUpdate = true;
+            }, () => { this.globe.remove(pts); sparkGeo.dispose(); pts.material.dispose(); });
+        }
+
+        /* Пасхалка: однократно на каждый «пик» встряски */
+        if (mag > CONFIG.SHAKE_EGG_ENERGY && !this._peakFired) {
+            this._peakFired = true;
+            this.app.onShake?.();
+        }
+        if (mag < 1.8) this._peakFired = false;
+    }
+}
+
+/* ============================================================
+   Страница «Подарок»
+   ============================================================ */
+class GiftScene extends Page3D {
+    constructor(app) {
+        super(app);
+        this.scene = new THREE.Scene();
+        this.scene.background = new THREE.Color(0x160a12);
+        this.scene.environment = app.envTexture;
+
+        this.camera = new THREE.PerspectiveCamera(50, 1, 0.1, 50);
+        this.camera.position.set(2.6, 2.1, 4.4);
+
+        this.scene.add(new THREE.HemisphereLight(0x4a3a55, 0x160a12, 0.5));
+        const key = new THREE.DirectionalLight(0xfff0d6, 1.2);
+        key.position.set(3, 6, 4);
+        this.scene.add(key);
+
+        const ground = new THREE.Mesh(
+            new THREE.CircleGeometry(14, 40),
+            new THREE.MeshStandardMaterial({ color: 0xdfe9f3, roughness: 1 }));
+        ground.rotation.x = -Math.PI / 2;
+        this.scene.add(ground);
+
+        this._buildGift();
+
+        this.controls = new OrbitControls(this.camera, app.renderer.domElement);
+        this.controls.target.set(0, 0.65, 0);
+        this.controls.enableDamping = true;
+        this.controls.dampingFactor = 0.07;
+        this.controls.enablePan = false;
+        this.controls.minDistance = 2.4;
+        this.controls.maxDistance = 9;
+        this.controls.maxPolarAngle = 1.5;
+        this.controls.enabled = false;
+
+        this.opened = false;
+        this.raycaster = new THREE.Raycaster();
+        this.pointer = new THREE.Vector2();
+
+        app.renderer.domElement.addEventListener('pointerdown', (e) => {
+            if (app.director.currentPageId !== 'gift') return;
+            this.pointer.set(
+                (e.clientX / app.viewport.w) * 2 - 1,
+                -(e.clientY / app.viewport.h) * 2 + 1);
+            this.raycaster.setFromCamera(this.pointer, this.camera);
+            if (this.raycaster.intersectObject(this.group, true).length) {
+                app.giftFlow?.open();
+            }
+        });
+    }
+
+    _buildGift() {
+        this.group = new THREE.Group();
+        this.scene.add(this.group);
+
+        const body = new THREE.Mesh(
+            new THREE.BoxGeometry(1.2, 0.9, 1.2),
+            new THREE.MeshStandardMaterial({ color: 0x8e1f2c, roughness: 0.4 }));
+        body.position.y = 0.45;
+        this.group.add(body);
+
+        this.lid = new THREE.Group();
+        const lidBox = new THREE.Mesh(
+            new THREE.BoxGeometry(1.28, 0.16, 1.28),
+            new THREE.MeshStandardMaterial({ color: 0xa32636, roughness: 0.4 }));
+        lidBox.position.y = 0.08;
+        this.lid.add(lidBox);
+        this.lid.position.y = 0.9;
+        this.group.add(this.lid);
+
+        const ribbonMat = new THREE.MeshStandardMaterial({ color: 0xd4a24a, roughness: 0.3, metalness: 0.7 });
+        for (const rot of [0, Math.PI / 2]) {
+            const ribbon = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.06, 1.24), ribbonMat);
+            ribbon.position.y = 0.45;
+            ribbon.rotation.y = rot;
+            this.group.add(ribbon);
+            const lidRibbon = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.18, 1.32), ribbonMat);
+            lidRibbon.position.y = 0.08;
+            lidRibbon.rotation.y = rot;
+            this.lid.add(lidRibbon);
+        }
+
+        /* Бант: узел и петли на самой крышке (локальный верх крышки — y = 0.16) */
+const knot = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 12), ribbonMat);
+knot.position.set(0, 0.16, 0);
+this.lid.add(knot);
+for (const dx of [-0.2, 0.2]) {
+    const loop = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.04, 10, 24), ribbonMat);
+    loop.position.set(dx, 0.2, 0);
+    loop.rotation.set(Math.PI / 2, 0, dx > 0 ? -0.4 : 0.4);
+    this.lid.add(loop);
+}
+
+
+        this.star = new THREE.Mesh(
+            new THREE.IcosahedronGeometry(0.24, 1),
+            new THREE.MeshBasicMaterial({ color: 0xffd740, toneMapped: false }));
+        this.star.position.y = -0.2;
+        this.star.visible = false;
+        this.group.add(this.star);
+        this.starLight = new THREE.PointLight(0xffd740, 0, 10, 2);
+        this.starLight.position.y = 1.2;
+        this.group.add(this.starLight);
+    }
+
+    open(audio) {
+        if (this.opened) return;
+        this.opened = true;
+        audio?.chime();
+
+        const lidStart = this.lid.position.y;
+        tween(1.4, (k) => {
+            this.lid.position.y = lidStart + k * 1.9;
+            this.lid.rotation.z = k * 0.9;
+            this.lid.position.x = k * 0.9;
+        }, () => {
+            tween(2.5, (k) => {
+                this.lid.position.y = lidStart + 1.9 + Math.sin(k * Math.PI) * 0.25;
+                this.lid.rotation.y = k * 2;
+            });
+        });
+
+        this.star.visible = true;
+        tween(1.6, (k) => {
+            this.star.position.y = -0.2 + k * 1.75;
+            this.star.rotation.y = k * 6;
+            this.starLight.intensity = k * 26;
+        });
+
+        this._confetti();
+    }
+
+    _confetti() {
+        const n = 320;
+        const pos = new Float32Array(n * 3);
+        const col = new Float32Array(n * 3);
+        const vel = [];
+        const palette = [0xffd740, 0xff8a80, 0x80d8ff, 0xea80fc, 0xb9f6ca, 0xfff3d0];
+        const c = new THREE.Color();
+        for (let i = 0; i < n; i++) {
+            pos[i * 3] = 0; pos[i * 3 + 1] = 1.0; pos[i * 3 + 2] = 0;
+            const a = rand(0, Math.PI * 2);
+            vel.push(new THREE.Vector3(Math.cos(a) * rand(0.4, 2.2), rand(2.2, 4.6), Math.sin(a) * rand(0.4, 2.2)));
+            c.setHex(palette[i % palette.length]);
+            col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
+        geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+        const pts = new THREE.Points(geo, new THREE.PointsMaterial({
+            size: 0.075, vertexColors: true, transparent: true, opacity: 1, depthWrite: false,
+            toneMapped: false,
+        }));
+        this.scene.add(pts);
+
+        tween(3.4, (k) => {
+            pts.material.opacity = 1 - k;
+            const arr = pts.geometry.attributes.position;
+            for (let i = 0; i < n; i++) {
+                vel[i].y -= 5.2 * 0.016;
+                arr.setXYZ(i,
+                    arr.getX(i) + vel[i].x * 0.016,
+                    arr.getY(i) + vel[i].y * 0.016,
+                    arr.getZ(i) + vel[i].z * 0.016);
+            }
+            arr.needsUpdate = true;
+        }, () => { this.scene.remove(pts); geo.dispose(); pts.material.dispose(); });
+    }
+
+    update(dt) {
+        super.update(dt);
+        this.group.rotation.y += dt * 0.35;
+        if (this.star.visible) {
+            this.star.rotation.x += dt * 2;
+            this.starLight.intensity = 22 + 8 * Math.sin(this.clockTime * 3);
+        }
+        if (this.controls) this.controls.update();
+    }
+}
+
+/* ============================================================
+   Страница «Письмо» — DOM-only
+   ============================================================ */
+class LetterPage extends Page3D { /* рендер подложки не меняем */ }
+
+/* ============================================================
+   Director
+   ============================================================ */
+class Director {
+    constructor(app) {
+        this.app = app;
+        this.pages = new Map();
+        this.currentPage = null;
+        this.currentPageId = null;
+        this.fade = document.getElementById('fade');
+
+        this.renderPass = new RenderPass(new THREE.Scene(), new THREE.PerspectiveCamera());
+        app.composer.addPass(this.renderPass);
+
+        window.addEventListener('hashchange', () => this.go(this._fromHash(), true));
+    }
+
+    register(id, factory) {
+        this.pages.set(id, { factory, instance: null });
+    }
+
+    _fromHash() {
+        const h = location.hash.replace('#', '');
+        return CONFIG.PAGES.includes(h) ? h : 'forest';
+    }
+
+    go(id, fromHash = false) {
+        if (id === this.currentPageId) return;
+        if (!fromHash) location.hash = id;
+        document.querySelectorAll('.nav button').forEach((b) =>
+            b.setAttribute('aria-current', String(b.dataset.go === id)));
+        document.querySelectorAll('.page').forEach((p) =>
+            p.classList.toggle('page--active', p.id === `page-${id}`));
+
+        const swap = () => {
+            const page = this.pages.get(id);
+            if (!page) return;
+            if (!page.instance) page.instance = page.factory(this.app);
+
+            this.currentPage?.exit();
+            this.currentPage = page.instance;
+            this.currentPageId = id;
+
+            if (page.instance?.scene) {
+                this.renderPass.scene = page.instance.scene;
+                this.renderPass.camera = page.instance.camera;
+            }
+            page.instance?.enter?.();
+            this.app.onPageResized?.();
+            this.app.onPageEntered?.(id);
+
+            if (REDUCED) {
+                page.instance?.update?.(0.016);
+                this.app.composer.render();
+            }
+        };
+
+        if (REDUCED) { swap(); return; }
+        this.fade.classList.add('on');
+        setTimeout(() => {
+            swap();
+            this.fade.classList.remove('on');
+        }, CONFIG.FADE_MS);
+    }
+}
+
+/* ============================================================
+   UI-контроллеры
+   ============================================================ */
+class Countdown {
+    constructor(root) {
+        this.cells = Object.fromEntries(
+            [...root.querySelectorAll('[data-cd]')].map((el) => [el.dataset.cd, el]));
+        this.target = new Date(new Date().getFullYear() + 1, 0, 1);
+        this._update();
+        setInterval(() => this._update(), 1000);
+    }
+    _update() {
+        const diff = Math.max(0, this.target - Date.now());
+        this.cells.d.textContent = pad2(Math.floor(diff / 864e5));
+        this.cells.h.textContent = pad2(Math.floor(diff / 36e5) % 24);
+        this.cells.m.textContent = pad2(Math.floor(diff / 6e4) % 60);
+        this.cells.s.textContent = pad2(Math.floor(diff / 1e3) % 60);
+    }
+}
+
+class Typewriter {
+    constructor(el, text) {
+        this.el = el; this.text = text; this.pos = 0;
+        if (REDUCED) { el.textContent = text; el.parentElement.classList.add('done'); return; }
+        this._tick();
+    }
+    _tick() {
+        if (this.pos > this.text.length) {
+            this.el.parentElement.classList.add('done');
+            return;
+        }
+        this.el.textContent = this.text.slice(0, this.pos++);
+        setTimeout(() => this._tick(), rand(...CONFIG.TYPE_SPEED_MS));
+    }
+}
+
+class GiftFlow {
+    constructor({ modal, toast, audio, getPage }) {
+        this.modal = modal;
+        this.toast = toast;
+        this.audio = audio;
+        this.getPage = getPage;
+        this.volleys = 0;
+
+        document.getElementById('open-gift').addEventListener('click', () => this.open());
+        document.getElementById('modal-close').addEventListener('click', () => this.close());
+        modal.addEventListener('click', (e) => { if (e.target === modal) this.close(); });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && modal.classList.contains('modal--open')) this.close();
+            document.getElementById('shake-btn').addEventListener('click', () => {
+    const g = app.pages.globe;
+    if (g) g.impulse.set(rand(-2.5, 2.5), rand(3, 4.5));
+});
+
+        });
+    }
+
+    open() {
+        const giftPage = this.getPage?.();
+        if (!giftPage || giftPage.opened) return;
+        giftPage.open(this.audio);
+        setTimeout(() => {
+            this.modal.hidden = false;
+            requestAnimationFrame(() => this.modal.classList.add('modal--open'));
+        }, 1400);
+    }
+
+    close() {
+        this.modal.classList.remove('modal--open');
+        setTimeout(() => { this.modal.hidden = true; }, 400);
+    }
+
+    registerShake() {
+        if (++this.volleys >= 5) {
+            this.toast.textContent = '❄ Вижу, тебе понравился этот снег… он весь — про тебя';
+            this.toast.classList.add('toast--show');
+            setTimeout(() => this.toast.classList.remove('toast--show'), 4200);
+            this.volleys = 0;
+        }
+    }
+}
+
+/* ============================================================
+   GameLoop
+   ============================================================ */
+class GameLoop {
+    constructor() {
+        this.task = null;
+        this._running = false;
+        this._tick = this._tick.bind(this);
+        this._last = 0;
+        document.addEventListener('visibilitychange', () => {
+            document.hidden ? this.stop() : this.start();
+        });
+    }
+    set(task) { this.task = task; this.start(); }
+    start() {
+        if (this._running || REDUCED) return;
+        this._running = true;
+        this._last = performance.now();
+        requestAnimationFrame(this._tick);
+    }
+    stop() { this._running = false; }
+    _tick(now) {
+        if (!this._running) return;
+        const dt = clamp((now - this._last) / 1000, 0, 0.05);
+        this._last = now;
+        try {
+            this.task?.(dt, now / 1000);
+        } catch (err) {
+            console.error('Frame error:', err);
+        }
+        requestAnimationFrame(this._tick);
+    }
+}
+
+/* ============================================================
+   Bootstrap
+   ============================================================ */
+function bootstrap() {
+    const canvas = document.getElementById('gl');
+    let renderer;
+    try {
+        renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    } catch {
+        showError('WebGL недоступен в этом браузере — откройте страницу в актуальном Chrome, Safari или Firefox.');
+        return;
+    }
+
+    const viewport = new Viewport(canvas);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.1;
+
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const envTexture = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new UnrealBloomPass(
+        new THREE.Vector2(viewport.w, viewport.h),
+        CONFIG.BLOOM.strength, CONFIG.BLOOM.radius, CONFIG.BLOOM.threshold));
+    composer.addPass(new OutputPass());
+
+    const audio = new AudioEngine(document.getElementById('music-btn'));
+
+    const app = {
+        renderer, viewport, composer, audio, envTexture,
+        director: null,
+        giftFlow: null,
+        pages: {},
+        onPageResized: null,
+        onPageEntered: null,
+        onShake: null,
+    };
+
+    /* Инициализация навигации должна идти строго в таком порядке:
+       сначала директор (он создаёт RenderPass), затем application
+       viewport'а. Раньше applyViewport() вызывался до объявления
+       director — ReferenceError обрывал весь bootstrap. */
+    const director = new Director(app);
+    app.director = director;
+
+    const applyViewport = () => {
+        renderer.setSize(viewport.w, viewport.h, false);
+        renderer.setPixelRatio(viewport.dpr);
+        composer.setSize(viewport.w, viewport.h);
+        composer.setPixelRatio(viewport.dpr);
+        director.currentPage?.resize();
+        const snow = director.currentPage?.snow;
+        if (snow?.mat?.uniforms?.uSize) {
+            snow.mat.uniforms.uSize.value = CONFIG.SNOW_FOREST.size * viewport.dpr;
+        }
+    };
+    viewport.onResize = applyViewport;
+    applyViewport();
+
+    director.register('forest', (a) => (app.pages.forest = new ForestScene(a)));
+    director.register('globe',  (a) => (app.pages.globe  = new GlobeScene(a)));
+    director.register('gift',   (a) => (app.pages.gift   = new GiftScene(a)));
+    director.register('letter', (a) => (app.pages.letter = new LetterPage(a)));
+
+    const giftFlow = new GiftFlow({
+        modal: document.getElementById('gift-modal'),
+        toast: document.getElementById('toast'),
+        audio,
+        getPage: () => app.pages.gift,
+    });
+    app.giftFlow = giftFlow;
+
+    new Countdown(document.getElementById('countdown'));
+    document.querySelectorAll('.nav button').forEach((b) =>
+        b.addEventListener('click', () => director.go(b.dataset.go)));
+
+    const loop = new GameLoop();
+    loop.set((dt) => {
+    updateTweens(dt);
+    try {
+        director.currentPage?.update(dt);
+    } catch (err) {
+        console.error('Scene update failed:', err);
+    }
+    composer.render();
+});
+
+
+    const first = director._fromHash();
+    if (first === 'letter') location.hash = 'forest';
+    director.go(director._fromHash(), true);
+
+    app.onPageEntered = (id) => {
+        if (id === 'letter') {
+            new Typewriter(document.getElementById('letter-text'), CONFIG.LETTER_TEXT);
+        }
+    };
+    app.onShake = () => giftFlow.registerShake();
+}
+
+/* ---------- Предохранитель: ошибка старта не должна выглядеть
+   как «чёрный экран без объяснений» ---------- */
+function showError(message, err) {
+    document.getElementById('error-msg').textContent = message;
+    if (err) document.getElementById('error-details').textContent = String(err.stack || err);
+    document.getElementById('error').style.display = 'grid';
+}
+
+window.addEventListener('error', (e) => {
+    showError('В открытке произошла ошибка — детали ниже.', e.error || e.message);
+});
+
+try {
+    document.readyState === 'loading'
+        ? document.addEventListener('DOMContentLoaded', bootstrap)
+        : bootstrap();
+} catch (err) {
+    showError('Не удалось запустить открытку.', err);
+    console.error(err);
+}
+</script>
+</body>
+</html>
